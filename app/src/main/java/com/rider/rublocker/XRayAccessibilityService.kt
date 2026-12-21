@@ -26,10 +26,12 @@ class XRayAccessibilityService : AccessibilityService() {
         if (event == null || !::windowManager.isInitialized) return
         val target = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getString(KEY_TARGET, null)
-        if (target.isNullOrBlank() || event.packageName?.toString() != target) {
+        if (target.isNullOrBlank()) {
             clearOverlay()
             return
         }
+        // Use the active window's package, not the event package: system UI can
+        // emit events while the selected app is still the foreground window.
         val root = rootInActiveWindow
         if (root == null || root.packageName?.toString() != target) {
             clearOverlay()
