@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">RU Blocker</string>
-    <string name="accessibility_description">Shows a translucent X-Ray outline over accessible UI elements in the app you select.</string>
+    <string name="keyboard_name">RU Transparent Terminal Keyboard</string>
+    <string name="keyboard_subtype">English</string>
 </resources>
