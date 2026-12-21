@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">RU Blocker</string>
+    <string name="accessibility_description">Shows a translucent X-Ray outline over accessible UI elements in the app you select.</string>
+</resources>
