@@ -1,149 +1,189 @@
 package com.rider.rublocker
 
 import android.app.Activity
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.os.Process
+import android.provider.Settings
 import android.view.Gravity
-import android.widget.ArrayAdapter
-import android.widget.Button
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ListView
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-data class LaunchableApp(val label: String, val packageName: String)
-
 class MainActivity : Activity() {
-    private lateinit var selectedText: TextView
-    private var apps: List<LaunchableApp> = emptyList()
-    private var selected: LaunchableApp? = null
+    private lateinit var output: TextView
+    private lateinit var commandInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        apps = loadLaunchableApps()
-        selected = loadSelected()
-        buildScreen()
-    }
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        window.decorView.systemUiVisibility =
+            android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
 
-    private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 24)
-            setBackgroundColor(Color.rgb(12, 16, 24))
+            setPadding(20, 34, 20, 12)
+            background = ColorDrawable(Color.TRANSPARENT)
         }
         root.addView(TextView(this).apply {
-            text = "RU BLOCKER"
-            textSize = 26f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-        }, matchWrap())
-        root.addView(TextView(this).apply {
-            text = "Select and open an installed app"
-            textSize = 14f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 18)
-        }, matchWrap())
-
-        selectedText = TextView(this).apply {
-            textSize = 15f
-            setTextColor(Color.rgb(80, 220, 255))
-            setPadding(4, 8, 4, 12)
-        }
-        root.addView(selectedText, matchWrap())
-
-        root.addView(TextView(this).apply {
-            text = "Android Accessibility cannot change another app's own UI transparency. RU Blocker does not draw outlines or overlays."
-            textSize = 13f
-            setTextColor(Color.LTGRAY)
-            setPadding(4, 8, 4, 16)
-        }, matchWrap())
-
-        root.addView(Button(this).apply {
-            text = "Open Selected App"
-            setOnClickListener { openSelectedApp() }
-        }, matchWrap())
-
-        root.addView(TextView(this).apply {
-            text = "Installed apps"
+            text = "RU BLOCKER TERMINAL"
             textSize = 18f
-            setTextColor(Color.WHITE)
-            setPadding(4, 18, 4, 8)
-        }, matchWrap())
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(Color.rgb(110, 255, 160))
+        })
+        val scroll = ScrollView(this)
+        output = TextView(this).apply {
+            textSize = 14f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(Color.rgb(135, 255, 175))
+            setLineSpacing(5f, 1f)
+            text = "RU Blocker [Android]\nTerminal ready. Type help.\n\n> "
+        }
+        scroll.addView(output)
+        root.addView(scroll, LinearLayout.LayoutParams( ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val list = ListView(this).apply {
-            dividerHeight = 1
-            setBackgroundColor(Color.rgb(22, 28, 40))
-            adapter = object : ArrayAdapter<String>(
-                this@MainActivity,
-                android.R.layout.simple_list_item_1,
-                apps.map { it.label }
-            ) {
-                override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
-                    return super.getView(position, convertView, parent).also {
-                        (it as TextView).setTextColor(Color.WHITE)
-                        it.textSize = 16f
+        commandInput = EditText(this).apply {
+            textSize = 16f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(Color.rgb(150, 255, 185))
+            setHintTextColor(Color.rgb(105, 180, 130))
+            hint = "type command..."
+            setSingleLine(true)
+            background = ColorDrawable(Color.TRANSPARENT)
+            setPadding(0, 10, 0, 10)
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setOnEditorActionListener { _, actionId, event ->
+                if (actionId == EditorInfo.IME_ACTION_DONE ||
+                    (event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                        event.action == android.view.KeyEvent.ACTION_DOWN)) {
+                    runCommand(text.toString())
+                    setText("")
+                    true
+                } else false
+            }
+        }
+        root.addView(commandInput, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        setContentView(root)
+    }
+
+    private fun print(line: String) {
+        output.append(line + "\n")
+    }
+
+    private fun runCommand(raw: String) {
+        val command = raw.trim()
+        if (command.isEmpty()) return
+        print("> $command")
+        val parts = command.split(Regex("\\s+"), limit = 2)
+        when (parts[0].lowercase()) {
+            "help" -> {
+                print("apps                 list installed launchable apps")
+                print("open <app name>      launch an app")
+                print("activity             show recent foreground app activity")
+                print("wallpaper            open wallpaper settings")
+                print("clear                clear terminal")
+                print("help                 show commands")
+            }
+            "apps" -> {
+                val apps = launchableApps()
+                print("Installed launchable apps: ${apps.size}")
+                apps.forEach { print("- ${it.first}") }
+            }
+            "open" -> {
+                val name = parts.getOrNull(1)?.trim()
+                if (name.isNullOrEmpty()) {
+                    print("Usage: open <app name>")
+                } else {
+                    val match = launchableApps().firstOrNull {
+                        it.first.contains(name, ignoreCase = true)
+                    }
+                    if (match == null) print("App not found: $name")
+                    else {
+                        val launch = packageManager.getLaunchIntentForPackage(match.second)
+                        if (launch == null) print("Cannot launch ${match.first}")
+                        else {
+                            print("Launching ${match.first}...")
+                            startActivity(launch)
+                        }
                     }
                 }
             }
-            setOnItemClickListener { _, _, position, _ ->
-                selected = apps[position]
-                saveSelected(selected!!)
-                updateSelectedLabel()
-                Toast.makeText(this@MainActivity, "Selected: " + selected!!.label, Toast.LENGTH_SHORT).show()
+            "activity" -> showActivity()
+            "wallpaper" -> {
+                try {
+                    startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
+                } catch (_: Exception) {
+                    print("Wallpaper settings unavailable on this device.")
+                }
             }
+            "clear" -> output.text = "RU Blocker [Android]\nTerminal cleared.\n\n"
+            else -> print("Unknown command. Type help.")
         }
-        root.addView(list, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
-        setContentView(root)
-        updateSelectedLabel()
+        print("")
     }
 
-    private fun loadLaunchableApps(): List<LaunchableApp> {
+    private fun launchableApps(): List<Pair<String, String>> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-            .mapNotNull { resolve ->
-                val info = resolve.activityInfo ?: return@mapNotNull null
-                if (info.packageName == packageName) return@mapNotNull null
-                LaunchableApp(resolve.loadLabel(packageManager).toString(), info.packageName)
+        return packageManager.queryIntentActivities(intent, 0)
+            .mapNotNull { info ->
+                val activityInfo = info.activityInfo ?: return@mapNotNull null
+                if (activityInfo.packageName == packageName) return@mapNotNull null
+                info.loadLabel(packageManager).toString() to activityInfo.packageName
             }
-            .distinctBy { it.packageName }
-            .sortedBy { it.label.lowercase() }
+            .distinctBy { it.second }
+            .sortedBy { it.first.lowercase() }
     }
 
-    private fun updateSelectedLabel() {
-        selectedText.text = selected?.let { "Selected: " + it.label }
-            ?: "Selected: none — tap an app below"
-    }
-
-    private fun openSelectedApp() {
-        val app = selected
-        if (app == null) {
-            Toast.makeText(this, "Select an app first", Toast.LENGTH_SHORT).show()
+    private fun showActivity() {
+        val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName
+        )
+        if (mode != AppOpsManager.MODE_ALLOWED) {
+            print("Usage access permission is required.")
+            print("Opening Android Usage Access settings...")
+            try {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            } catch (_: Exception) {
+                print("Open Settings > Special app access > Usage access.")
+            }
             return
         }
-        val launch = packageManager.getLaunchIntentForPackage(app.packageName)
-        if (launch == null) {
-            Toast.makeText(this, "This app cannot be launched", Toast.LENGTH_SHORT).show()
-        } else startActivity(launch)
-    }
 
-    private fun saveSelected(app: LaunchableApp) {
-        getSharedPreferences(XRayAccessibilityService.PREFS, MODE_PRIVATE).edit()
-            .putString(XRayAccessibilityService.KEY_TARGET, app.packageName).apply()
+        val manager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val end = System.currentTimeMillis()
+        val events = manager.queryEvents(end - 60 * 60 * 1000L, end)
+        val event = UsageEvents.Event()
+        var lastForeground: String? = null
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
+                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                lastForeground = event.packageName
+            }
+        }
+        print("Recent foreground activity (last 60 min):")
+        print(lastForeground ?: "No app activity event found.")
+        print("Note: Android does not expose every background process or its internal work.")
     }
-
-    private fun loadSelected(): LaunchableApp? {
-        val pkg = getSharedPreferences(XRayAccessibilityService.PREFS, MODE_PRIVATE)
-            .getString(XRayAccessibilityService.KEY_TARGET, null) ?: return null
-        return apps.firstOrNull { it.packageName == pkg }
-    }
-
-    private fun matchWrap() = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT
-    )
 }
