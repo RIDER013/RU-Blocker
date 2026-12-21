@@ -93,11 +93,18 @@ class MainActivity : Activity() {
         val list = ListView(this).apply {
             dividerHeight = 1
             setBackgroundColor(Color.rgb(22, 28, 40))
-            adapter = ArrayAdapter(
+            adapter = object : ArrayAdapter<String>(
                 this@MainActivity,
                 android.R.layout.simple_list_item_1,
                 apps.map { it.label }
-            )
+            ) {
+                override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
+                    return super.getView(position, convertView, parent).also {
+                        (it as TextView).setTextColor(Color.WHITE)
+                        it.textSize = 16f
+                    }
+                }
+            }
             setOnItemClickListener { _, _, position, _ ->
                 selected = apps[position]
                 saveSelected(selected!!)
