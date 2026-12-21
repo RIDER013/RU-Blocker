@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
@@ -19,11 +20,13 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var output: TextView
     private lateinit var commandInput: EditText
+    private val skyBlue = Color.rgb(135, 206, 250)
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,41 +35,38 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         window.decorView.systemUiVisibility =
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 34, 20, 12)
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(8), dp(20), dp(8))
             background = ColorDrawable(Color.TRANSPARENT)
         }
-        root.addView(TextView(this).apply {
+
+        val heading = TextView(this).apply {
             text = "RU BLOCKER TERMINAL"
             textSize = 18f
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(Color.rgb(110, 255, 160))
-        })
-        val scroll = ScrollView(this)
-        output = TextView(this).apply {
-            textSize = 14f
-            typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(Color.rgb(135, 255, 175))
-            setLineSpacing(5f, 1f)
-            text = "RU Blocker [Android]\nTerminal ready. Type help.\n\n> "
+            setTextColor(skyBlue)
+            gravity = Gravity.CENTER
         }
-        scroll.addView(output)
-        root.addView(scroll, LinearLayout.LayoutParams( ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(heading, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(10) })
 
         commandInput = EditText(this).apply {
             textSize = 16f
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(Color.rgb(150, 255, 185))
-            setHintTextColor(Color.rgb(105, 180, 130))
-            hint = "type command..."
+            setTextColor(skyBlue)
+            setHintTextColor(Color.rgb(100, 170, 210))
+            hint = "Type your command..."
+            gravity = Gravity.CENTER
             setSingleLine(true)
             background = ColorDrawable(Color.TRANSPARENT)
-            setPadding(0, 10, 0, 10)
+            setPadding(0, dp(8), 0, dp(8))
             imeOptions = EditorInfo.IME_ACTION_DONE
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -82,7 +82,26 @@ class MainActivity : Activity() {
         }
         root.addView(commandInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8) })
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            background = ColorDrawable(Color.TRANSPARENT)
+            clipToPadding = false
+        }
+        output = TextView(this).apply {
+            textSize = 14f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(skyBlue)
+            setLineSpacing(dp(5).toFloat(), 1f)
+            gravity = Gravity.CENTER
+            text = "RU Blocker [Android]\nTerminal ready. Type help.\n\n> "
+        }
+        scroll.addView(output)
+        root.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(300)
         ))
+
         setContentView(root)
     }
 
