@@ -1,16 +1,11 @@
 package com.rider.rublocker
 
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
-import android.provider.Settings
 import android.view.Gravity
-import android.view.accessibility.AccessibilityManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
@@ -21,7 +16,6 @@ import android.widget.Toast
 data class LaunchableApp(val label: String, val packageName: String)
 
 class MainActivity : Activity() {
-    private lateinit var status: TextView
     private lateinit var selectedText: TextView
     private var apps: List<LaunchableApp> = emptyList()
     private var selected: LaunchableApp? = null
@@ -31,12 +25,6 @@ class MainActivity : Activity() {
         apps = loadLaunchableApps()
         selected = loadSelected()
         buildScreen()
-        refreshStatus()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (::status.isInitialized) refreshStatus()
     }
 
     private fun buildScreen() {
@@ -52,7 +40,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }, matchWrap())
         root.addView(TextView(this).apply {
-            text = "X-Ray UI • Select an app to inspect its visible interface"
+            text = "Select and open an installed app"
             textSize = 14f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
@@ -66,16 +54,11 @@ class MainActivity : Activity() {
         }
         root.addView(selectedText, matchWrap())
 
-        status = TextView(this).apply {
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            setPadding(4, 8, 4, 12)
-        }
-        root.addView(status, matchWrap())
-
-        root.addView(Button(this).apply {
-            text = "Enable X-Ray Accessibility"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        root.addView(TextView(this).apply {
+            text = "Android Accessibility cannot change another app's own UI transparency. RU Blocker does not draw outlines or overlays."
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            setPadding(4, 8, 4, 16)
         }, matchWrap())
 
         root.addView(Button(this).apply {
@@ -108,20 +91,13 @@ class MainActivity : Activity() {
             setOnItemClickListener { _, _, position, _ ->
                 selected = apps[position]
                 saveSelected(selected!!)
-                refreshStatus()
+                updateSelectedLabel()
                 Toast.makeText(this@MainActivity, "Selected: " + selected!!.label, Toast.LENGTH_SHORT).show()
             }
         }
         root.addView(list, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-
-        root.addView(TextView(this).apply {
-            text = "X-Ray outlines visible, accessible UI elements. It does not reveal private source code or hidden app internals."
-            textSize = 12f
-            setTextColor(Color.LTGRAY)
-            setPadding(4, 12, 4, 4)
-        }, matchWrap())
         setContentView(root)
         updateSelectedLabel()
     }
@@ -138,31 +114,9 @@ class MainActivity : Activity() {
             .sortedBy { it.label.lowercase() }
     }
 
-    private fun refreshStatus() {
-        updateSelectedLabel()
-        status.text = if (isServiceEnabled()) {
-            "Service status: ENABLED\nOpen the selected app to see its X-Ray overlay."
-        } else {
-            "Service status: NOT ENABLED\nTap above, then enable “RU Blocker X-Ray”."
-        }
-    }
-
     private fun updateSelectedLabel() {
         selectedText.text = selected?.let { "Selected: " + it.label }
             ?: "Selected: none — tap an app below"
-    }
-
-    private fun isServiceEnabled(): Boolean {
-        val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            .any {
-                val component = ComponentName(
-                    it.resolveInfo.serviceInfo.packageName,
-                    it.resolveInfo.serviceInfo.name
-                )
-                component.packageName == packageName &&
-                    component.className == XRayAccessibilityService::class.java.name
-            }
     }
 
     private fun openSelectedApp() {
