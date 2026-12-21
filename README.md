@@ -1,25 +1,35 @@
-# RU Blocker
+# RU Blocker — Transparent Terminal Launcher
 
-RU Blocker is an Android X-Ray overlay prototype for inspecting the visible UI of one selected installed app.
+RU Blocker is an Android home-launcher style terminal interface. It uses the device wallpaper as the background and displays a text-only command prompt.
 
-## What it does
-- Lists launchable apps installed on the device.
-- Lets the user select one target app.
-- Uses an explicitly enabled Android Accessibility Service to read the target app's **visible accessibility node tree**.
-- Draws translucent cyan rectangles over the screen bounds reported for those accessible nodes.
-- Leaves the selected app itself visible and its controls untouched.
+## Features
+- Can be selected as the Android default Home app.
+- Wallpaper-visible translucent terminal screen with no solid dashboard panels.
+- Lists launchable apps with `apps`.
+- Launches an installed app by its visible name with `open <app name>`.
+- `activity` reports the most recent foreground app event available through Android Usage Access. It does not reveal every background process or what another app is doing internally.
+- `wallpaper` opens Android wallpaper settings.
+- Includes an optional text-only transparent keyboard input method. The user must enable/select it in Android Settings; Android does not allow an app to silently replace the default keyboard.
 
-## Setup
-1. Install RU Blocker.
-2. Select the app to inspect.
-3. Open Android Settings from **Enable X-Ray Accessibility**.
-4. Enable **RU Blocker X-Ray**.
-5. Return to RU Blocker and open the selected app.
+## Commands
+- `help`
+- `apps`
+- `open <app name>`
+- `activity`
+- `wallpaper`
+- `clear`
 
-## Important limits
-This is not a source-code viewer or a full APK decompiler. Android only exposes UI nodes that the target app makes available through Accessibility. Custom-drawn canvases, inaccessible controls, secure screens, and private app internals may not appear. The overlay cannot change the target app's own alpha/transparency; it adds a translucent outline layer above accessible UI elements.
+## First-time setup
+1. Install RU Blocker and open it.
+2. When Android asks which Home app to use, choose RU Blocker and select Always. If no chooser appears, open Settings > Apps > Default apps > Home app and select RU Blocker.
+3. To use the optional transparent keyboard, open Settings > System > Languages & input > On-screen keyboard (wording varies by device), enable **RU Transparent Terminal Keyboard**, then select it as the current keyboard.
+4. Run `activity` and grant Usage Access only if you want the recent foreground-app report.
 
-The accessibility permission is powerful. Enable it only if you understand and want this inspection behavior. RU Blocker does not collect or transmit inspected content.
+## Android limitations
+- Android requires the user to choose the default launcher and keyboard in system settings; RU Blocker cannot set either silently.
+- The terminal can launch apps but is not an unrestricted PC shell and cannot run arbitrary Android/Linux system commands.
+- Android restricts visibility into background processes. The activity command reports available recent foreground-app events, not every app's private activity or internal work.
+- Wallpaper visibility and transparent IME rendering can vary by Android version and device vendor. Verify on the target phone before relying on it.
 
 ## Build
-The GitHub Actions workflow builds a debug APK with JDK 17, Gradle 8.9, and Android SDK.
+GitHub Actions builds the debug APK using JDK 17, Gradle 8.9, and Android SDK 35.
